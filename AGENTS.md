@@ -101,6 +101,10 @@ and `PlayerSeat.rotationDegrees` instead of comparing raw screen coordinates.
   with that player as the recipient.
 - Hold the middle third of the rendered life total for 0.5s to open exact life
   input.
+- The two-player layout has no commander-damage mode
+  (`PlayerLayout.supportsCommanderDamage`). There, a tap on the middle third
+  opens exact life input on touch-up with the same haptic as the hold; the
+  0.5s hold still opens it too.
 - Exact-life editor controls begin fading in only after every non-edited board
   number has finished fading completely out, preventing the two states from
   overlapping visually.
@@ -404,7 +408,8 @@ Important touch behavior:
 - The life-total interaction zone matches the rendered number's width and spans
   the full player-cell height, except its outer thirds are shared with and
   yield to the adjustment targets, leaving the middle third in life mode. A tap
-  enters commander mode; a 0.5-second hold opens exact life input. The
+  enters commander mode (exact life input in the two-player layout); a
+  0.5-second hold opens exact life input. The
   commander-recipient exit target keeps the full number width.
 - Each adjustment target spans the full player-cell height, reserves at least
   60pt of player-facing width for its 24pt icon and the 20pt gap to the number
@@ -433,7 +438,8 @@ Important touch behavior:
 - Targets are defined in the player's rotated content coordinate space, so
   their visual and interactive geometry stays aligned for every seat rotation.
 - Center taps commit on touch-up, so a reset swipe beginning over the number
-  cancels the tap instead of entering commander mode.
+  cancels the tap instead of entering commander mode or, in the two-player
+  layout, opening exact life input.
 - A nonzero poison badge uses the open space below the rendered life total in
   player reading space without moving or rescaling the life total. The badge
   rotates with the player's normal seat orientation.

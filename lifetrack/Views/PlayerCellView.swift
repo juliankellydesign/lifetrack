@@ -69,6 +69,15 @@ class PlayerCellView: UIView {
   var onEditRequested: (() -> Void)?
   var onLifeChanged: ((Int) -> Void)?
   var onCommanderModeRequested: (() -> Void)?
+  /// When false, a tap on the number opens exact life input instead of
+  /// commander mode. Set by the board from the active layout.
+  var supportsCommanderDamage = true {
+    didSet {
+      if supportsCommanderDamage != oldValue, displayMode == .life {
+        updateLifeAccessibilityActions()
+      }
+    }
+  }
   var onCommanderModeExitRequested: (() -> Void)?
   var onCommanderDamageAdjust: ((_ delta: Int) -> Void)?
   /// The area covered by this cell's net-change readout appeared, moved, or
@@ -486,6 +495,23 @@ class PlayerCellView: UIView {
     }
     dotNumberView.isAccessibilityElement = true
     dotNumberView.accessibilityIdentifier = "life-total"
+    updateLifeAccessibilityActions()
+    dotNumberView.updateNumber(value, direction: nil, animated: false)
+    updateCommanderAccessibility()
+    setNeedsLayout()
+    layoutIfNeeded()
+  }
+
+  private func updateLifeAccessibilityActions() {
+    let editAction = UIAccessibilityCustomAction(name: "Edit life total") { [weak self] _ in
+      self?.onEditRequested?()
+      return true
+    }
+    guard supportsCommanderDamage else {
+      dotNumberView.accessibilityHint = "Tap to edit life total."
+      dotNumberView.accessibilityCustomActions = [editAction]
+      return
+    }
     dotNumberView.accessibilityHint =
       "Tap for commander damage. Hold to edit life total."
     dotNumberView.accessibilityCustomActions = [
@@ -493,15 +519,8 @@ class PlayerCellView: UIView {
         self?.onCommanderModeRequested?()
         return true
       },
-      UIAccessibilityCustomAction(name: "Edit life total") { [weak self] _ in
-        self?.onEditRequested?()
-        return true
-      },
+      editAction,
     ]
-    dotNumberView.updateNumber(value, direction: nil, animated: false)
-    updateCommanderAccessibility()
-    setNeedsLayout()
-    layoutIfNeeded()
   }
 
   func prepareCommanderSourceDisplay(
@@ -803,7 +822,12 @@ class PlayerCellView: UIView {
     if displayMode == .life, activeTapZone == .center,
         !didActivateCenterHold, let touch = touches.first,
         tapZone(at: releaseLocation(of: touch)) == .center {
-      onCommanderModeRequested?()
+      if supportsCommanderDamage {
+        onCommanderModeRequested?()
+      } else {
+        Self.editActivationHaptic.impactOccurred(intensity: 0.9)
+        onEditRequested?()
+      }
     }
     endTouch()
   }

@@ -54,6 +54,9 @@ enum PlayerLayout: String, CaseIterable {
     }
   }
 
+  /// Two-player games are not Commander, so they have no commander-damage mode.
+  var supportsCommanderDamage: Bool { self != .two }
+
   /// Order matches the dot order in the source SVG (so seat index == player id).
   var seats: [PlayerSeat] {
     switch self {
