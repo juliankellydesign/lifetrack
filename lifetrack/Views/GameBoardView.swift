@@ -151,6 +151,7 @@ class GameBoardView: UIView {
     for (i, player) in players.enumerated() {
       let cell = PlayerCellView()
       cell.adjustmentTargetWidth = PlayerCellView.adjustmentTargetWidth(for: layout)
+      cell.supportsCommanderDamage = layout.supportsCommanderDamage
       cell.setSeatColors(player.seatColors, seed: player.id, animated: false)
       cell.setPoisonCounters(player.poisonCounters, animated: false)
       cell.setLifeTotal(
@@ -252,7 +253,8 @@ class GameBoardView: UIView {
   }
 
   func enterCommanderMode(recipientIndex: Int, players: [Player]) {
-    guard commanderRecipientIndex == nil,
+    guard layout.supportsCommanderDamage,
+        commanderRecipientIndex == nil,
         players.indices.contains(recipientIndex),
         cellViews.indices.contains(recipientIndex) else { return }
     commanderRecipientIndex = recipientIndex
