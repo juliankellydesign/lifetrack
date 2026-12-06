@@ -191,6 +191,11 @@ class PlayerCellView: UIView {
     deltaView.isUserInteractionEnabled = false
     deltaView.alpha = 0
     contentContainer.addSubview(deltaView)
+
+    dotNumberView.isAccessibilityElement = true
+    dotNumberView.accessibilityIdentifier = "life-total"
+    updateLifeAccessibilityActions()
+    updateCommanderAccessibility()
   }
 
   private func configureAdjustIcon(
