@@ -311,8 +311,10 @@ Assets/resources:
   `IconMinus`, `icon-checkmark`, `icon-delete`, and `icon-poison` respectively.
 - `appicon.icon` - canonical Icon Composer source used for the Home Screen,
   TestFlight, and App Store icon. Its `Assets/toplayer.png` is the 1024 by 1024
-  white dot-matrix `40` rendered in the app's default wide font. Keep the synced
-  copy under `lifetrack/Assets.xcassets/appicon` identical.
+  white dot-matrix `40` rendered in the app's default wide font. It is the only
+  app-icon source: the project compiles it directly, and
+  `ASSETCATALOG_COMPILER_APPICON_NAME = appicon` selects it. Do not add an
+  `AppIcon.appiconset` or a copy of the icon to the asset catalog.
 - `lifetrack/Assets.xcassets/IconPlus.imageset` and
   `lifetrack/Assets.xcassets/IconMinus.imageset` - shared app-wide +/- glyphs.
 - `lifetrack/Assets.xcassets/icon-*.imageset` - remaining action icons.
