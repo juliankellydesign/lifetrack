@@ -68,6 +68,7 @@ class GameBoardView: UIView {
   private var sweepStartLocation: CGPoint = .zero
   private var sweepAxisIsHorizontal: Bool = true
   private var sweepDirection: CGFloat = 1
+  private var isResetWipeCommitted = false
 
   /// Debug overlay: when true, strokes every cell slot (and the board
   /// boundary) on top of the cells so the seating grid is visible. Toggled
@@ -145,6 +146,7 @@ class GameBoardView: UIView {
     self.layout = layout
     commanderRecipientIndex = nil
     resetPanGesture.isEnabled = true
+    isResetWipeCommitted = false
     cellViews.forEach { $0.removeFromSuperview() }
     cellViews.removeAll()
 
@@ -570,7 +572,25 @@ class GameBoardView: UIView {
     }
   }
 
+  /// Runs the committed reset wipe without a swipe, for shake-to-reset.
+  /// Returns false while the board is not showing an idle life-total game.
+  @discardableResult
+  func commitResetWipe() -> Bool {
+    guard !cellViews.isEmpty,
+          !isResetWipeCommitted,
+          resetPanGesture.isEnabled,
+          resetPanGesture.state == .possible,
+          firstPlayerAnimationPhase == .idle else { return false }
+    cellViews.forEach { $0.cancelActiveTouch() }
+    sweepAxisIsHorizontal = true
+    sweepDirection = 1
+    applySweep(currentLocation: CGPoint(x: -Self.sweepFeather, y: 0))
+    commitWipe()
+    return true
+  }
+
   private func commitWipe() {
+    isResetWipeCommitted = true
     let span = sweepAxisIsHorizontal ? bounds.width : bounds.height
     let endEdge: CGFloat = sweepDirection > 0
       ? span + Self.sweepFeather
@@ -593,6 +613,7 @@ class GameBoardView: UIView {
   }
 
   private func rollbackWipe() {
+    isResetWipeCommitted = false
     UIView.animate(withDuration: 0.3, delay: 0,
              usingSpringWithDamping: 0.85, initialSpringVelocity: 0,
              options: [.beginFromCurrentState]) {

@@ -59,7 +59,7 @@ class LayoutSelectorView: UIView {
   private static let instructions = [
     Instruction(text: "Tap to assign commander damage", holdDuration: 3),
     Instruction(text: "Tap and hold to manually edit", holdDuration: 3),
-    Instruction(text: "Swipe from anywhere to reset", holdDuration: 3),
+    Instruction(text: "Swipe or shake to reset", holdDuration: 3),
     Instruction(text: "Have fun", holdDuration: 5)
   ]
 
