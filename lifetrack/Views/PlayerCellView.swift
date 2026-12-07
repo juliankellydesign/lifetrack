@@ -844,6 +844,13 @@ class PlayerCellView: UIView {
     }
   }
 
+  /// Ends an in-progress touch without committing a center tap, as a reset
+  /// swipe does through `touchesCancelled`.
+  func cancelActiveTouch() {
+    guard isTouching else { return }
+    endTouch()
+  }
+
   private func endTouch() {
     repeatTimer?.invalidate()
     repeatTimer = nil

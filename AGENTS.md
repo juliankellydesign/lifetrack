@@ -141,6 +141,12 @@ and `PlayerSeat.rotationDegrees` instead of comparing raw screen coordinates.
   The reset selector also shows a centered X in its upper gutter; tapping it
   cancels the reset and restores the unchanged game. The X is absent on cold
   launch, where there is no game to restore.
+- Shaking the device runs the same committed reset, wiping left to right
+  (`GameViewController.motionEnded` -> `GameBoardView.commitResetWipe`). A
+  display link moves the wipe edge across the board over 0.35 seconds. It
+  cancels any touch in progress and is ignored while the layout selector, the
+  exact-life editor, commander mode, or first-player selection is showing.
+  `GameViewController` stays first responder to receive the shake.
 - The layout selector shows four dimmed 16pt Karl gameplay tips, centered in
   the lower gutter between its picker grid and playable-area bottom: commander
   damage, manual editing, reset, then “Have fun.” Each fades in and out before

@@ -24,6 +24,7 @@ class GameBoardView: UIView {
 
   /// Width over which the leading edge of the swipe blends from "natural" to "wiped".
   private static let sweepFeather: CGFloat = 60
+  private static let shakeWipeDuration: CFTimeInterval = 0.35
   private static let firstPlayerDimAlpha: CGFloat = 0
   private static let firstPlayerDimScale = DotDigitView.hiddenScale
   private static let firstPlayerPeakScale: CGFloat = 1
@@ -68,6 +69,10 @@ class GameBoardView: UIView {
   private var sweepStartLocation: CGPoint = .zero
   private var sweepAxisIsHorizontal: Bool = true
   private var sweepDirection: CGFloat = 1
+  private var isResetWipeCommitted = false
+  private var shakeWipeDisplayLink: CADisplayLink?
+  private var shakeWipeDisplayLinkTarget: ShakeWipeDisplayLinkTarget?
+  private var shakeWipeStartTime: CFTimeInterval?
 
   /// Debug overlay: when true, strokes every cell slot (and the board
   /// boundary) on top of the cells so the seating grid is visible. Toggled
@@ -145,6 +150,8 @@ class GameBoardView: UIView {
     self.layout = layout
     commanderRecipientIndex = nil
     resetPanGesture.isEnabled = true
+    stopShakeWipe()
+    isResetWipeCommitted = false
     cellViews.forEach { $0.removeFromSuperview() }
     cellViews.removeAll()
 
@@ -570,7 +577,56 @@ class GameBoardView: UIView {
     }
   }
 
+  /// Runs the committed reset wipe without a swipe, for shake-to-reset.
+  /// Returns false while the board is not showing an idle life-total game.
+  @discardableResult
+  func commitResetWipe() -> Bool {
+    guard !cellViews.isEmpty,
+          !isResetWipeCommitted,
+          resetPanGesture.isEnabled,
+          resetPanGesture.state == .possible,
+          firstPlayerAnimationPhase == .idle else { return false }
+    cellViews.forEach { $0.cancelActiveTouch() }
+    sweepAxisIsHorizontal = true
+    sweepDirection = 1
+    isResetWipeCommitted = true
+    // Each dot fades by its distance behind the wipe edge, so the edge has to
+    // travel frame by frame; animating straight to the end fades all at once.
+    isUserInteractionEnabled = false
+    let target = ShakeWipeDisplayLinkTarget(owner: self)
+    let displayLink = CADisplayLink(target: target, selector: #selector(target.tick(_:)))
+    shakeWipeDisplayLinkTarget = target
+    shakeWipeDisplayLink = displayLink
+    shakeWipeStartTime = nil
+    applySweep(currentLocation: CGPoint(x: -Self.sweepFeather, y: 0))
+    displayLink.add(to: .main, forMode: .common)
+    return true
+  }
+
+  fileprivate func updateShakeWipe(_ displayLink: CADisplayLink) {
+    let start = shakeWipeStartTime ?? displayLink.timestamp
+    shakeWipeStartTime = start
+    let progress = min(1, (displayLink.targetTimestamp - start) / Self.shakeWipeDuration)
+    let travel = bounds.width + 2 * Self.sweepFeather
+    applySweep(
+      currentLocation: CGPoint(x: -Self.sweepFeather + travel * CGFloat(progress), y: 0)
+    )
+    guard progress >= 1 else { return }
+    stopShakeWipe()
+    onResetRequested?()
+  }
+
+  private func stopShakeWipe() {
+    guard shakeWipeDisplayLink != nil else { return }
+    shakeWipeDisplayLink?.invalidate()
+    shakeWipeDisplayLink = nil
+    shakeWipeDisplayLinkTarget = nil
+    shakeWipeStartTime = nil
+    isUserInteractionEnabled = true
+  }
+
   private func commitWipe() {
+    isResetWipeCommitted = true
     let span = sweepAxisIsHorizontal ? bounds.width : bounds.height
     let endEdge: CGFloat = sweepDirection > 0
       ? span + Self.sweepFeather
@@ -593,6 +649,8 @@ class GameBoardView: UIView {
   }
 
   private func rollbackWipe() {
+    stopShakeWipe()
+    isResetWipeCommitted = false
     UIView.animate(withDuration: 0.3, delay: 0,
              usingSpringWithDamping: 0.85, initialSpringVelocity: 0,
              options: [.beginFromCurrentState]) {
@@ -966,6 +1024,18 @@ class GameBoardView: UIView {
 
   deinit {
     stopFirstPlayerSweepDisplayLink()
+  }
+}
+
+private final class ShakeWipeDisplayLinkTarget {
+  weak var owner: GameBoardView?
+
+  init(owner: GameBoardView) {
+    self.owner = owner
+  }
+
+  @objc func tick(_ displayLink: CADisplayLink) {
+    owner?.updateShakeWipe(displayLink)
   }
 }
 

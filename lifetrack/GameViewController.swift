@@ -30,6 +30,22 @@ class GameViewController: UIViewController {
   override var prefersStatusBarHidden: Bool { true }
   override var prefersHomeIndicatorAutoHidden: Bool { true }
 
+  override var canBecomeFirstResponder: Bool { true }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    // Shake events are delivered to the first responder.
+    becomeFirstResponder()
+  }
+
+  override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+    guard motion == .motionShake else {
+      super.motionEnded(motion, with: event)
+      return
+    }
+    handleShakeReset()
+  }
+
   override func loadView() {
     let rootView = GameInteractionView()
     rootView.onInteraction = { [weak self] in
@@ -98,6 +114,16 @@ class GameViewController: UIViewController {
       self?.setFirstPlayerSweepChromeHidden(isActive)
     }
     view.addSubview(gameBoardView)
+  }
+
+  /// A shake runs the same committed reset as a finished swipe, but only
+  /// from the idle board: not from the selector, editor, commander mode, or
+  /// first-player selection.
+  private func handleShakeReset() {
+    guard layoutSelectorView.isHidden,
+          overlayView.isHidden,
+          editingIndex == nil else { return }
+    gameBoardView.commitResetWipe()
   }
 
   private func setFirstPlayerSweepChromeHidden(_ hidden: Bool) {
