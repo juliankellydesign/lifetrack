@@ -142,7 +142,8 @@ and `PlayerSeat.rotationDegrees` instead of comparing raw screen coordinates.
   cancels the reset and restores the unchanged game. The X is absent on cold
   launch, where there is no game to restore.
 - Shaking the device runs the same committed reset, wiping left to right
-  (`GameViewController.motionEnded` -> `GameBoardView.commitResetWipe`). It
+  (`GameViewController.motionEnded` -> `GameBoardView.commitResetWipe`). A
+  display link moves the wipe edge across the board over 0.35 seconds. It
   cancels any touch in progress and is ignored while the layout selector, the
   exact-life editor, commander mode, or first-player selection is showing.
   `GameViewController` stays first responder to receive the shake.
